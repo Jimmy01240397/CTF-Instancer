@@ -19,6 +19,8 @@ environment:
 - MAXPORT=31000
 # Instance Validity
 - VALIDITY=3m
+# Time to wait for an instance port to become ready
+- READY_TIMEOUT=2m
 # Dynamic flag in ctfd api mode
 - FLAGPREFIX=TSC
 - FLAGMSG=testflag
@@ -37,6 +39,8 @@ environment:
 - CTFDURL=
 # Multiport port: port id. for example: MODE{ID}=Proxy MODE{ID}=Forward MODE{ID}=Command
 - MODE0=Proxy
+# Port readiness check: tcp or http (defaults to http for Forward/Proxy, tcp for Command)
+- HEALTHCHECK0=tcp
 # Command template in command mode. for example: COMMAND{ID}=nc {{ .BaseHost }} {{ .Port }}
 - COMMAND0=nc {{ .BaseHost }} {{ .Port }}
 ports:

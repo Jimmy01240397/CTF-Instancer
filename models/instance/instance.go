@@ -34,9 +34,18 @@ func (c *instance) up() error {
     for i, subnet := range c.SubNets {
         cmd.Env = append(cmd.Environ(), fmt.Sprintf("SUBNET%d=%s", i, subnet.String()))
     }
-    err := cmd.Run()
-    if err != nil {
-        c.down()
+    cmd.Stdout = os.Stdout
+    cmd.Stderr = os.Stderr
+    if err := cmd.Run(); err != nil {
+        if cleanupErr := c.down(); cleanupErr != nil {
+            return fmt.Errorf("start instance: %w; cleanup: %v", err, cleanupErr)
+        }
+        return fmt.Errorf("start instance: %w", err)
+    }
+    if err := c.waitReady(); err != nil {
+        if cleanupErr := c.down(); cleanupErr != nil {
+            return fmt.Errorf("instance readiness: %w; cleanup: %v", err, cleanupErr)
+        }
         return err
     }
     return nil
@@ -53,6 +62,8 @@ func (c *instance) down() error {
     for i, subnet := range c.SubNets {
         cmd.Env = append(cmd.Environ(), fmt.Sprintf("SUBNET%d=%s", i, subnet.String()))
     }
+    cmd.Stdout = os.Stdout
+    cmd.Stderr = os.Stderr
     err := cmd.Run()
     if err != nil {
         return err

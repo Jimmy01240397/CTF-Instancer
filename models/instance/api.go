@@ -1,6 +1,7 @@
 package instance
 
 import (
+    "fmt"
     "sync"
 )
 
@@ -13,6 +14,21 @@ func Up(user string) (ins *instance, err error) {
     ins, exist, err = newinstance(user)
     if err != nil {
         return
+    }
+    if exist {
+        if err = ins.checkReady(); err == nil {
+            return
+        }
+        unhealthyErr := err
+        if cleanupErr := ins.down(); cleanupErr != nil {
+            err = fmt.Errorf("existing instance %s is unhealthy: %v; cleanup: %w", ins.ID, unhealthyErr, cleanupErr)
+            return
+        }
+        ins.del()
+        ins, exist, err = newinstance(user)
+        if err != nil {
+            return
+        }
     }
     if !exist {
         err = ins.up()
