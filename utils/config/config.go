@@ -21,6 +21,7 @@ var Title string
 var MaxPort uint16
 var MinPort uint16
 var Validity time.Duration
+var ReadyTimeout time.Duration
 var BaseScheme string
 var BaseHost string
 var ChalDir string
@@ -125,6 +126,15 @@ func init() {
             Validity = 3 * time.Minute
         }
     }
+    readyTimeoutValue, exists := os.LookupEnv("READY_TIMEOUT")
+    if !exists {
+        ReadyTimeout = 2 * time.Minute
+    } else {
+        ReadyTimeout, err = time.ParseDuration(readyTimeoutValue)
+        if err != nil || ReadyTimeout <= 0 {
+            ReadyTimeout = 2 * time.Minute
+        }
+    }
 }
 
 func GetMode(index int) int {
@@ -147,4 +157,15 @@ func GetMode(index int) int {
 
 func GetCommand(index int) string {
     return os.Getenv(fmt.Sprintf("COMMAND%d", index))
+}
+
+func GetHealthCheck(index int) string {
+    check := strings.ToLower(strings.TrimSpace(os.Getenv(fmt.Sprintf("HEALTHCHECK%d", index))))
+    if check == "http" || check == "tcp" {
+        return check
+    }
+    if GetMode(index) == Command {
+        return "tcp"
+    }
+    return "http"
 }
